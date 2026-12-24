@@ -215,7 +215,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
       <label>Nomor HP<input name="hp" inputmode="tel" autocomplete="username" required></label>
       <label>PIN 6 angka<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
       <button type="submit" style="width:100%">Masuk</button><p class="galat" role="alert">${e(pesan)}</p>
-      <p class="redup">Versi 0.4 Beta</p><p class="redup">Lupa PIN? <a href="https://wa.me/6281290119017" target="_blank" rel="noopener">Hubungi HRD lewat WhatsApp</a>.<br>Jangan beri tahu PIN kepada siapa pun.</p></form>`);
+      <p class="redup">Versi 0.5 Beta</p><p class="redup">Lupa PIN? <a href="https://wa.me/6281290119017" target="_blank" rel="noopener">Hubungi HRD lewat WhatsApp</a>.<br>Jangan beri tahu PIN kepada siapa pun.</p></form>`);
     saatKirim($('form'), async f => {
       token = '';
       const j = await panggil({ aksi: 'loginWeb', hp: f.get('hp'), pin: f.get('pin') });
@@ -248,7 +248,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
       <nav>${menu.map(([k, l]) => `<button type="button" data-tab="${k}"${tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
       <div class="akun"><span class="bulat" title="${e(nama)}">${isiBulat(nama)}</span><button type="button" class="tautan" id="keluar">Keluar</button></div></header>
       <main>${isi}</main>
-      <footer>${ALAMAT}<br>${KONTAK}<br>Portal Karyawan · Versi 0.4 Beta</footer>`;
+      <footer>${ALAMAT}<br>${KONTAK}<br>Portal Karyawan · Versi 0.5 Beta</footer>`;
     $('#keluar').onclick = () => keluar();
     app.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => pindah(b.dataset.tab); });
   }
@@ -366,9 +366,9 @@ window.google = { script: { run: (function jalan(ok, gagal) {
 
   /* ---------- Tukar dinas ---------- */
   const tglPendek = s => `${HARI[new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()].slice(0, 3)} ${+s.slice(8, 10)} ${BULAN[+s.slice(5, 7) - 1].slice(0, 3)}`;
-  const pasangan = x => `${e(x.nama)} (${e(x.kodeAsal)}) ↔ ${e(x.namaRekan)} (${e(x.kodeRekan)})`;
+  const pasangan = x => x.jenis === 'luar' ? `${e(x.judul)}<br>${e(x.ubah).replace(/\n/g, '<br>')}` : `${e(x.nama)} (${e(x.kodeAsal)}) ↔ ${e(x.namaRekan)} (${e(x.kodeRekan)})`;
   function areaTukar(t) {
-    const setuju = t.tunggu.map(x => `<form class="kartu" data-tukar="${e(x.id)}"><h3>Persetujuan tukar dinas</h3><div>${pasangan(x)}</div><div class="redup">${tglPendek(x.tanggal)} · ${e(x.alasan)}</div>
+    const setuju = t.tunggu.map(x => `<form class="kartu" data-tukar="${e(x.id)}"><h3>${x.jenis === 'luar' ? 'Absen di luar jadwal' : 'Persetujuan tukar dinas'}</h3><div>${pasangan(x)}</div><div class="redup">${tglPendek(x.tanggal)} · ${e(x.alasan)}</div>
       <label class="garis">Catatan (wajib bila menolak)<input name="catatan" maxlength="200"></label><p class="galat" role="alert"></p>
       <div class="baris"><button type="button" class="pinggir lebar" data-tolak>Tolak</button><button type="submit" class="lebar">Setujui</button></div></form>`).join('');
     const ajukan = t.hari.length ? `<form class="kartu" id="ajukan-tukar"><h3>Ajukan tukar dinas</h3>
