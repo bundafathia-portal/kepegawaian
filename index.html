@@ -105,6 +105,9 @@
   @media (max-width: 700px) { .riwayat { order: -1; } }
   .gulung { overflow-x: auto; } .jadwal { border-collapse: collapse; font-size: 12px; text-align: center; margin-bottom: 8px; }
   .jadwal th, .jadwal td { border: 1px solid #E6E1E9; padding: 3px 5px; white-space: nowrap; } .jadwal td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
+  .jadwal .sel { min-width: 30px; width: 100%; margin: 0; padding: 4px 3px; border: 1px solid #E6E1E9; border-radius: 4px; font-size: 12px; }
+  .jadwal .sel.diubah { outline: 2px solid #8E3A6B; outline-offset: -1px; font-weight: 700; }
+  .pilih-kode { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: #fff; border: 1px solid #8E3A6B; border-radius: 9px; padding: 8px; margin: 6px 0; } .pilih-kode[hidden] { display: none; } .pilih-kode button { width: auto; min-width: 44px; margin: 0; }
   .jadwal td.salah { outline: 2px solid #A8322B; outline-offset: -2px; color: #A8322B; }
   .salahnya { background: #FCE9E8; color: #A8322B; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; font-size: 14px; }
   .pilih { display: flex; background: #EDE8EF; border-radius: 999px; padding: 4px; margin-bottom: 12px; }
@@ -209,7 +212,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
       <label>Nomor HP<input name="hp" inputmode="tel" autocomplete="username" required></label>
       <label>PIN 6 angka<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
       <button type="submit" style="width:100%">Masuk</button><p class="galat" role="alert">${e(pesan)}</p>
-      <p class="redup">Lupa PIN? <a href="https://wa.me/6281290119017" target="_blank" rel="noopener">Hubungi HRD lewat WhatsApp</a>.<br>Jangan beri tahu PIN kepada siapa pun.</p></form>`);
+      <p class="redup">Versi 0.2 Beta</p><p class="redup">Lupa PIN? <a href="https://wa.me/6281290119017" target="_blank" rel="noopener">Hubungi HRD lewat WhatsApp</a>.<br>Jangan beri tahu PIN kepada siapa pun.</p></form>`);
     saatKirim($('form'), async f => {
       token = '';
       const j = await panggil({ aksi: 'loginWeb', hp: f.get('hp'), pin: f.get('pin') });
@@ -242,7 +245,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
       <nav>${menu.map(([k, l]) => `<button type="button" data-tab="${k}"${tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
       <div class="akun"><span class="bulat" title="${e(nama)}">${isiBulat(nama)}</span><button type="button" class="tautan" id="keluar">Keluar</button></div></header>
       <main>${isi}</main>
-      <footer>${ALAMAT}<br>${KONTAK}</footer>`;
+      <footer>${ALAMAT}<br>${KONTAK}<br>Portal Karyawan · Versi 0.2 Beta</footer>`;
     $('#keluar').onclick = () => keluar();
     app.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => pindah(b.dataset.tab); });
   }
@@ -688,7 +691,21 @@ const JadwalWeb = (() => {
   }
   const tempel = (teks, unit, tim) => periksa([{ nama: unit, baris: String(teks).replace(/\r/g, '').split('\n').map(r => r.split('\t')) }], tim, unit);
 
-  return { bidang, template, periksa, tempel };
+  // Edit di layar: { id: { indeksTanggal: kode } } diterapkan ke jadwal terbit; hanya baris yang benar-benar berubah.
+
+  function terapkan(unit, ubah) {
+
+    return unit.flatMap(u => u.anggota).filter(a => a.hari && ubah[a.id]).map(a => {
+
+      const hari = a.hari.map((v, i) => (ubah[a.id][i] === undefined ? v : ubah[a.id][i]));
+
+      return hari.some((v, i) => v !== a.hari[i]) ? { id: a.id, hari } : null;
+
+    }).filter(Boolean);
+
+  }
+
+  return { bidang, template, periksa, tempel , terapkan };
 })();
 
   // Bulan depan lebih dulu: jadwal biasanya disusun sebelum bulannya berjalan.
@@ -696,20 +713,60 @@ const JadwalWeb = (() => {
   const namaBulan = p => `${BULAN[+p.slice(5, 7) - 1]} ${p.slice(0, 4)}`;
   let periode = bulanPilihan()[0];
   const warnaHuruf = w => { const [r, g, b] = [1, 3, 5].map(i => parseInt(w.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * g + 0.114 * b > 70 ? '#000' : '#fff'; };
-  function tabelJadwal(t, baris) {
+  // ubah (mode edit): { idKaryawan: { indeksTanggal: kode } }; tanpa itu tabelnya hanya dibaca.
+  function tabelJadwal(t, baris, ubah) {
     return t.unit.map(u => {
       const milik = baris.filter(b => b.unit === u.kunci);
       if (!milik.length) return '';
-      const sel = v => { const k = u.kode.find(x => x.kode === v); return k ? `<td style="background:${e(k.warna)};color:${warnaHuruf(k.warna)}">${e(v)}</td>` : `<td class="salah">${e(v)}</td>`; };
+      const gaya = v => { const k = u.kode.find(x => x.kode === v); return k ? `style="background:${e(k.warna)};color:${warnaHuruf(k.warna)}"` : ''; };
+      const sel = (v, i, b) => {
+        if (!ubah) return gaya(v) ? `<td ${gaya(v)}>${e(v)}</td>` : `<td class="salah">${e(v)}</td>`;
+        const baru = (ubah[b.id] || {})[i], isi = baru === undefined ? v : baru;
+        return `<td><button type="button" class="sel${isi === v ? '' : ' diubah'}" ${gaya(isi)} data-orang="${e(b.id)}" data-hari="${i}" aria-label="${e(b.nama)}, tanggal ${i + 1}: ${e(isi)}">${e(isi)}</button></td>`;
+      };
       return `<h3>${e(u.kunci)}</h3><div class="gulung"><table class="jadwal"><tr><th>Nama</th>${Array.from({ length: t.jumlahHari }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr>
-        ${milik.map(b => `<tr><td>${e(b.nama)}</td>${b.hari.map(sel).join('')}</tr>`).join('')}</table></div>`;
+        ${milik.map(b => `<tr><td>${e(b.nama)}</td>${b.hari.map((v, i) => sel(v, i, b)).join('')}</tr>`).join('')}</table></div>`;
     }).join('');
   }
   const daftarPesan = (kelas, p) => p.slice(0, 8).map(x => `<div class="${kelas}">${e(x)}</div>`).join('') + (p.length > 8 ? `<div class="${kelas}">Dan ${p.length - 8} lainnya.</div>` : '');
 
+  // Kartu "Sudah terbit". ubah = null: hanya dibaca; selain itu kotaknya bisa diketuk untuk ganti kode shift.
+  function editJadwal(t, terbit, orang, ubah, pesan) {
+    const wadah = $('#terbitan'), jumlah = ubah ? JadwalWeb.terapkan(t.unit, ubah).reduce((n, b) => n + Object.keys(ubah[b.id]).length, 0) : 0;
+    wadah.innerHTML = `<div class="baris antara"><h3>Sudah terbit, ${namaBulan(t.periode)}</h3>${!ubah && terbit.length ? '<button type="button" class="pinggir" id="edit">Edit jadwal</button>' : ''}</div>
+      <p class="redup">${ubah ? 'Ketuk kotak tanggal, lalu pilih kode shift. Belum berubah sebelum diterbitkan.' : `${terbit.length} dari ${orang} orang.`}</p>${tabelJadwal(t, terbit, ubah)}
+      ${ubah ? `<div id="pilih-kode" class="pilih-kode" hidden></div><form id="terbit-ubah"><p class="galat" role="alert">${e(pesan || '')}</p><button type="button" class="pinggir" id="batal-edit">Batal</button> <button type="submit"${jumlah ? '' : ' disabled'}>Terbitkan ${jumlah} perubahan</button></form>` : ''}`;
+    if (!ubah) { if ($('#edit')) $('#edit').onclick = () => editJadwal(t, terbit, orang, {}); return; }
+    // Posisi geser tabel dipertahankan saat digambar ulang.
+    const gambarUlang = () => { const geser = [...wadah.querySelectorAll('.gulung')].map(x => x.scrollLeft); editJadwal(t, terbit, orang, ubah); wadah.querySelectorAll('.gulung').forEach((x, i) => { x.scrollLeft = geser[i]; }); };
+    $('#batal-edit').onclick = () => editJadwal(t, terbit, orang, null);
+    wadah.querySelectorAll('.sel').forEach(s => { s.onclick = () => {
+      const b = terbit.find(x => x.id === s.dataset.orang), i = +s.dataset.hari, u = t.unit.find(x => x.kunci === b.unit), bar = $('#pilih-kode');
+      bar.hidden = false;
+      bar.innerHTML = `<span>${e(b.nama)}, ${i + 1} ${namaBulan(t.periode)}</span>${u.kode.map(k => `<button type="button" data-kode="${e(k.kode)}" style="background:${e(k.warna)};color:${warnaHuruf(k.warna)}">${e(k.kode)}</button>`).join('')}`;
+      bar.querySelectorAll('[data-kode]').forEach(p => { p.onclick = () => {
+        const sel = ubah[b.id] || (ubah[b.id] = {});
+        if (p.dataset.kode === b.hari[i]) delete sel[i]; else sel[i] = p.dataset.kode;
+        if (!Object.keys(sel).length) delete ubah[b.id];
+        gambarUlang();
+      }; });
+    }; });
+    saatKirim($('#terbit-ubah'), async () => {
+      // Diambil ulang dulu, supaya tukar dinas yang baru disetujui tidak tertimpa jadwal lama di layar.
+      const baru = await panggil({ aksi: 'jadwalTim', periode: t.periode });
+      if (!baru.ok) return baru.pesan;
+      const baris = JadwalWeb.terapkan(baru.unit, ubah);
+      if (!baris.length) return 'Jadwal terbaru sudah sama dengan perubahan Anda.';
+      const j = await panggil({ aksi: 'jadwalTerbit', periode: t.periode, baris });
+      if (!j.ok) return j.pesan;
+      layarJadwal(j);
+      $('#hasil').innerHTML = `<div class="kartu"><span class="cap ok">Perubahan jadwal ${e(j.terbit)} orang sudah terbit</span></div>`;
+    });
+  }
+
   function layarJadwal(t) {
     const bidang = [...new Set(t.unit.map(u => JadwalWeb.bidang(u.kunci)))];
-    const terbit = t.unit.flatMap(u => u.anggota.filter(a => a.hari).map(a => ({ unit: u.kunci, nama: a.nama, hari: a.hari })));
+    const terbit = t.unit.flatMap(u => u.anggota.filter(a => a.hari).map(a => ({ id: a.id, unit: u.kunci, nama: a.nama, hari: a.hari })));
     const orang = t.unit.reduce((n, u) => n + u.anggota.length, 0);
     kerangka(`<div class="kartu"><h2>Jadwal tim saya</h2>
         <label>Bulan<select id="periode">${bulanPilihan().map(p => `<option value="${p}"${p === t.periode ? ' selected' : ''}>${namaBulan(p)}</option>`).join('')}</select></label>
@@ -722,7 +779,8 @@ const JadwalWeb = (() => {
           <label>Salin dari Excel, termasuk baris judul "Nama, 1, 2, …"<textarea id="tempelan" rows="4"></textarea></label>
           <button type="button" class="pinggir" id="periksa">Periksa tempelan</button></details></div>
       <div id="hasil"></div>
-      <div class="kartu"><h3>Sudah terbit, ${namaBulan(t.periode)}</h3><p class="redup">${terbit.length} dari ${orang} orang.</p>${tabelJadwal(t, terbit)}</div>`);
+      <div class="kartu" id="terbitan"></div>`);
+    editJadwal(t, terbit, orang, null);
     $('#periode').onchange = ev => { periode = ev.target.value; buka(); };
     $('#unduh').onclick = () => {
       const nama = $('#bidang').value, a = document.createElement('a');
