@@ -66,6 +66,7 @@
   .bulan { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; } .bulan h2 { margin: 0; } .bulan button { padding: 4px 18px; font-size: 20px; }
   .tgl-baris { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-top: 1px solid #EDE8F0; } .tgl-baris:first-child { border-top: 0; }
   .tgl-baris .tgl { width: 4.6em; flex: none; color: var(--redup); } .tgl-baris .jam { flex: 1; } .tgl-baris .kode { min-width: 40px; text-align: center; }
+  .tgl-baris .tgl.merah { color: #A8322B; }
   .tgl-baris.kini { background: #FBF0F7; border-radius: 10px; font-weight: 700; }
   .jadwal-dua { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 14px; align-items: start; }
   @media (max-width: 700px) { .jadwal-dua { grid-template-columns: minmax(0, 1fr); } .jadwal-dua .tukar { order: -1; } }
@@ -105,6 +106,8 @@
   @media (max-width: 700px) { .riwayat { order: -1; } }
   .gulung { overflow-x: auto; } .jadwal { border-collapse: collapse; font-size: 12px; text-align: center; margin-bottom: 8px; }
   .jadwal th, .jadwal td { border: 1px solid #E6E1E9; padding: 3px 5px; white-space: nowrap; } .jadwal td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
+  .jadwal th small { font-weight: 400; font-size: 10px; } .merah { color: #A8322B; font-weight: 700; }
+  .jadwal th.merah { background: #fbe9e7; color: #A8322B; }
   .jadwal .sel { min-width: 30px; width: 100%; margin: 0; padding: 4px 3px; border: 1px solid #E6E1E9; border-radius: 4px; font-size: 12px; }
   .jadwal .sel.diubah { outline: 2px solid #8E3A6B; outline-offset: -1px; font-weight: 700; }
   .pilih-kode { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: #fff; border: 1px solid #8E3A6B; border-radius: 9px; padding: 8px; margin: 6px 0; } .pilih-kode[hidden] { display: none; } .pilih-kode button { width: auto; min-width: 44px; margin: 0; }
@@ -212,7 +215,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
       <label>Nomor HP<input name="hp" inputmode="tel" autocomplete="username" required></label>
       <label>PIN 6 angka<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
       <button type="submit" style="width:100%">Masuk</button><p class="galat" role="alert">${e(pesan)}</p>
-      <p class="redup">Versi 0.2 Beta</p><p class="redup">Lupa PIN? <a href="https://wa.me/6281290119017" target="_blank" rel="noopener">Hubungi HRD lewat WhatsApp</a>.<br>Jangan beri tahu PIN kepada siapa pun.</p></form>`);
+      <p class="redup">Versi 0.4 Beta</p><p class="redup">Lupa PIN? <a href="https://wa.me/6281290119017" target="_blank" rel="noopener">Hubungi HRD lewat WhatsApp</a>.<br>Jangan beri tahu PIN kepada siapa pun.</p></form>`);
     saatKirim($('form'), async f => {
       token = '';
       const j = await panggil({ aksi: 'loginWeb', hp: f.get('hp'), pin: f.get('pin') });
@@ -245,7 +248,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
       <nav>${menu.map(([k, l]) => `<button type="button" data-tab="${k}"${tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
       <div class="akun"><span class="bulat" title="${e(nama)}">${isiBulat(nama)}</span><button type="button" class="tautan" id="keluar">Keluar</button></div></header>
       <main>${isi}</main>
-      <footer>${ALAMAT}<br>${KONTAK}<br>Portal Karyawan · Versi 0.2 Beta</footer>`;
+      <footer>${ALAMAT}<br>${KONTAK}<br>Portal Karyawan · Versi 0.4 Beta</footer>`;
     $('#keluar').onclick = () => keluar();
     app.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => pindah(b.dataset.tab); });
   }
@@ -349,8 +352,9 @@ window.google = { script: { run: (function jalan(ok, gagal) {
     (j.hari || []).filter(Boolean).forEach(k => { jumlah[info(k).nama] = (jumlah[info(k).nama] || 0) + 1; });
     const baris = (j.hari || []).map((k, i) => {
       const d = k && info(k), sekarang = `${j.periode}-${dua(i + 1)}` === hariIni;
-      return `<div class="tgl-baris${sekarang ? ' kini' : ''}"${sekarang ? ' aria-current="date"' : ''}><span class="tgl">${HARI[new Date(th, bl - 1, i + 1).getDay()].slice(0, 3)} ${i + 1}</span>
-        <span class="jam">${d ? e(d.mulai ? `${d.mulai.replace(':', '.')} – ${d.selesai.replace(':', '.')}` : d.nama) : '-'}</span>${d ? capDinas(d) : ''}</div>`;
+      const libur = JadwalWeb.libur(`${j.periode}-${dua(i + 1)}`), merah = libur || new Date(th, bl - 1, i + 1).getDay() === 0;
+      return `<div class="tgl-baris${sekarang ? ' kini' : ''}"${sekarang ? ' aria-current="date"' : ''}><span class="tgl${merah ? ' merah' : ''}">${HARI[new Date(th, bl - 1, i + 1).getDay()].slice(0, 3)} ${i + 1}</span>
+        <span class="jam">${d ? e(d.mulai ? `${d.mulai.replace(':', '.')} – ${d.selesai.replace(':', '.')}` : d.nama) : '-'}${libur ? `<small class="merah" style="display:block">${e(libur)}</small>` : ''}</span>${d ? capDinas(d) : ''}</div>`;
     }).join('');
     const t = j.tukar.ok ? j.tukar : null;
     if (t) menungguTukar = t.tunggu.length;
@@ -691,6 +695,13 @@ const JadwalWeb = (() => {
   }
   const tempel = (teks, unit, tim) => periksa([{ nama: unit, baris: String(teks).replace(/\r/g, '').split('\n').map(r => r.split('\t')) }], tim, unit);
 
+  // Libur nasional menurut SKB 3 Menteri (tanpa cuti bersama). Tambahkan tahun baru di sini tiap SKB terbit.
+  const LIBUR = {};
+  [['2026', '01-01 Tahun Baru Masehi|01-16 Isra Mikraj|02-17 Tahun Baru Imlek|03-19 Hari Suci Nyepi|03-21 Idulfitri|03-22 Idulfitri|04-03 Wafat Yesus Kristus|04-05 Paskah|05-01 Hari Buruh|05-14 Kenaikan Yesus Kristus|05-27 Iduladha|05-31 Waisak|06-01 Hari Lahir Pancasila|06-16 Tahun Baru Islam|08-17 Proklamasi Kemerdekaan RI|08-25 Maulid Nabi|12-25 Natal'],
+    ['2027', '01-01 Tahun Baru Masehi|01-05 Isra Mikraj|02-06 Tahun Baru Imlek|03-08 Hari Suci Nyepi|03-10 Idulfitri|03-11 Idulfitri|03-26 Wafat Yesus Kristus|03-28 Paskah|05-01 Hari Buruh|05-06 Kenaikan Yesus Kristus|05-17 Iduladha|05-20 Waisak|06-01 Hari Lahir Pancasila|06-06 Tahun Baru Islam|08-15 Maulid Nabi|08-17 Proklamasi Kemerdekaan RI|12-25 Natal|12-26 Isra Mikraj']]
+    .forEach(([th, daftar]) => daftar.split('|').forEach(x => { LIBUR[`${th}-${x.slice(0, 5)}`] = x.slice(6); }));
+  const libur = tanggal => LIBUR[tanggal] || '';
+
   // Edit di layar: { id: { indeksTanggal: kode } } diterapkan ke jadwal terbit; hanya baris yang benar-benar berubah.
 
   function terapkan(unit, ubah) {
@@ -705,7 +716,7 @@ const JadwalWeb = (() => {
 
   }
 
-  return { bidang, template, periksa, tempel , terapkan };
+  return { bidang, template, periksa, tempel , terapkan, libur };
 })();
 
   // Bulan depan lebih dulu: jadwal biasanya disusun sebelum bulannya berjalan.
@@ -713,9 +724,13 @@ const JadwalWeb = (() => {
   const namaBulan = p => `${BULAN[+p.slice(5, 7) - 1]} ${p.slice(0, 4)}`;
   let periode = bulanPilihan()[0];
   const warnaHuruf = w => { const [r, g, b] = [1, 3, 5].map(i => parseInt(w.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * g + 0.114 * b > 70 ? '#000' : '#fff'; };
+  // Judul kolom: nama hari di atas tanggal; Minggu diberi warna.
+  const kepalaTanggal = t => Array.from({ length: t.jumlahHari }, (_, i) => { const h = new Date(Date.UTC(+t.periode.slice(0, 4), +t.periode.slice(5, 7) - 1, i + 1)).getUTCDay(); const l = JadwalWeb.libur(`${t.periode}-${dua(i + 1)}`);
+    return `<th${h && !l ? '' : ' class="merah"'}${l ? ` title="${e(l)}"` : ''}><small>${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][h]}</small><br>${i + 1}</th>`; }).join('');
   // ubah (mode edit): { idKaryawan: { indeksTanggal: kode } }; tanpa itu tabelnya hanya dibaca.
+  const ketLibur = periode => { const d = Array.from({ length: 31 }, (_, i) => [i + 1, JadwalWeb.libur(`${periode}-${dua(i + 1)}`)]).filter(x => x[1]); return d.length ? `<p class="redup">Libur nasional: ${d.map(([n, l]) => `<span class="merah">${n}</span> ${e(l)}`).join(' · ')}</p>` : ''; };
   function tabelJadwal(t, baris, ubah) {
-    return t.unit.map(u => {
+    const tabel = t.unit.map(u => {
       const milik = baris.filter(b => b.unit === u.kunci);
       if (!milik.length) return '';
       const gaya = v => { const k = u.kode.find(x => x.kode === v); return k ? `style="background:${e(k.warna)};color:${warnaHuruf(k.warna)}"` : ''; };
@@ -724,9 +739,10 @@ const JadwalWeb = (() => {
         const baru = (ubah[b.id] || {})[i], isi = baru === undefined ? v : baru;
         return `<td><button type="button" class="sel${isi === v ? '' : ' diubah'}" ${gaya(isi)} data-orang="${e(b.id)}" data-hari="${i}" aria-label="${e(b.nama)}, tanggal ${i + 1}: ${e(isi)}">${e(isi)}</button></td>`;
       };
-      return `<h3>${e(u.kunci)}</h3><div class="gulung"><table class="jadwal"><tr><th>Nama</th>${Array.from({ length: t.jumlahHari }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr>
+      return `<h3>${e(u.kunci)}</h3><div class="gulung"><table class="jadwal"><tr><th>Nama</th>${kepalaTanggal(t)}</tr>
         ${milik.map(b => `<tr><td>${e(b.nama)}</td>${b.hari.map((v, i) => sel(v, i, b)).join('')}</tr>`).join('')}</table></div>`;
     }).join('');
+    return tabel && tabel + ketLibur(t.periode);
   }
   const daftarPesan = (kelas, p) => p.slice(0, 8).map(x => `<div class="${kelas}">${e(x)}</div>`).join('') + (p.length > 8 ? `<div class="${kelas}">Dan ${p.length - 8} lainnya.</div>` : '');
 
