@@ -1,0 +1,146 @@
+// Alamat aplikasi web Rekrutmen.gs (berakhiran /exec). Isi sesudah deploy.
+let SERVER = 'https://script.google.com/macros/s/AKfycby6O-p9VKzBpRtEycLTMSPBdqgOPmNPwF6uVCt8GsTK5vHfNbcJQDxoj4V1d8nzf6F0Tg/exec';
+const SIMPAN_MS = 5 * 60 * 1000, KUNCI_CACHE = 'karir-lowongan', MAKS_CV = 2 * 1024 * 1024;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tanggal = s => (s ? new Date(s.slice(0, 10) + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+let lowongan = [], dipilih = null, idKirim = '';
+
+async function panggil(isi) {
+  if (!SERVER) throw new Error('Halaman ini belum disambungkan ke server.');
+  let hasil;
+  try {
+    // text/plain supaya browser tidak mengirim preflight yang ditolak Apps Script.
+    hasil = await (await fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi), credentials: 'omit' })).json();
+  } catch { throw new Error('Server sedang sibuk atau internet terputus. Coba lagi sebentar.'); }
+  if (!hasil.ok) throw new Error(hasil.pesan || 'Permintaan ditolak.');
+  return hasil;
+}
+
+const info = l => `<p class="redup">${esc(l.unit || '-')}</p><span class="cap">${esc(l.tipe)}</span>
+  <p class="redup">${esc(l.lokasi)}${l.batas ? ` · Batas lamaran ${esc(tanggal(l.batas))}` : ''}</p>`;
+
+function gambarDaftar() {
+  $('#lowongan').innerHTML = lowongan.length
+    ? lowongan.map(l => `<article class="kartu"><h2>${esc(l.posisi)}</h2>${info(l)}<button type="button" data-lamar="${esc(l.id)}">Lihat Detail &amp; Lamar</button></article>`).join('')
+    : '<p class="kartu">Saat ini belum ada lowongan aktif. Silakan pantau kembali secara berkala.</p>';
+}
+
+async function muat() {
+  try {
+    const simpanan = JSON.parse(localStorage.getItem(KUNCI_CACHE) || 'null');
+    if (simpanan && Date.now() - simpanan.waktu < SIMPAN_MS) lowongan = simpanan.lowongan;
+    else {
+      lowongan = (await panggil({ aksi: 'getLowonganAktif' })).lowongan;
+      localStorage.setItem(KUNCI_CACHE, JSON.stringify({ waktu: Date.now(), lowongan }));
+    }
+    gambarDaftar();
+  } catch (err) {
+    $('#lowongan').innerHTML = `<div class="kartu tengah"><p>${esc(err.message)}</p><button type="button" id="ulang">Coba lagi</button></div>`;
+  }
+}
+
+function tampil(bagian) {
+  ['daftar', 'detail', 'berhasil'].forEach(x => { $('#' + x).hidden = x !== bagian; });
+  window.scrollTo(0, 0);
+}
+
+function buka(id) {
+  dipilih = lowongan.find(l => l.id === id);
+  if (!dipilih) return;
+  idKirim = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  $('#rincian').innerHTML = `<h2>${esc(dipilih.posisi)}</h2>${info(dipilih)}
+    ${dipilih.deskripsi ? `<h3>Uraian pekerjaan</h3><p class="teks">${esc(dipilih.deskripsi)}</p>` : ''}
+    ${dipilih.kualifikasi ? `<h3>Kualifikasi</h3><p class="teks">${esc(dipilih.kualifikasi)}</p>` : ''}`;
+  $('#lamar').elements.posisi.value = dipilih.posisi;
+  $('#lamar .galat').textContent = '';
+  periksaBerkas();
+  tampil('detail');
+}
+
+const keBase64 = file => new Promise((ok, gagal) => {
+  const f = new FileReader();
+  f.onload = () => ok(f.result.slice(f.result.indexOf(',') + 1));
+  f.onerror = () => gagal(new Error('Berkas tidak bisa dibaca.'));
+  f.readAsDataURL(file);
+});
+
+// Berkas diperiksa begitu dipilih, sebelum ada yang dikirim.
+function periksaBerkas() {
+  const file = $('#lamar').elements.cv.files[0], info = $('#berkas');
+  info.classList.remove('salah');
+  if (!file) { info.textContent = ''; return null; }
+  const ukuran = file.size < 1048576 ? `${Math.ceil(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1).replace('.', ',')} MB`;
+  const salah = !/\.pdf$/i.test(file.name) ? 'Berkas harus PDF.' : file.size > MAKS_CV ? 'Ukuran berkas maksimal 2 MB.' : '';
+  info.textContent = `${file.name} (${ukuran})${salah ? `: ${salah}` : ''}`;
+  info.classList.toggle('salah', !!salah);
+  return salah ? null : file;
+}
+$('#lamar').elements.cv.addEventListener('change', periksaBerkas);
+
+const LABEL_ISIAN = { nama: 'Nama lengkap', hp: 'No. WhatsApp', email: 'Email', pendidikan: 'Pendidikan terakhir', cv: 'CV (PDF)', setuju: 'Persetujuan penggunaan data' };
+$('#lamar').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, tombol = $('#kirim'), galat = form.querySelector('.galat'), el = form.elements;
+  if (tombol.disabled) return;
+  galat.textContent = '';
+  const salah = [...el].find(x => x.willValidate && !x.checkValidity());
+  if (salah) { galat.textContent = `${LABEL_ISIAN[salah.name] || 'Isian'} belum diisi dengan benar.`; salah.focus(); return; }
+  const file = periksaBerkas();
+  if (!file) { galat.textContent = 'Pilih berkas CV berformat PDF, maksimal 2 MB.'; return; }
+  tombol.disabled = true;
+  tombol.textContent = 'Mengirim berkas ke server...';
+  try {
+    const { kode } = await panggil({
+      aksi: 'submitLamaran', idKirim, lowonganId: dipilih.id, nama: el.nama.value, hp: el.hp.value, email: el.email.value,
+      pendidikan: el.pendidikan.value, pengalaman: el.pengalaman.value, strSip: el.strSip.value, setuju: el.setuju.checked, situs: el.situs.value,
+      cvNama: file.name, cv: await keBase64(file),
+    });
+    $('#kode').textContent = kode;
+    $('#salin').textContent = 'Salin Kode';
+    form.reset();
+    tampil('berhasil');
+  } catch (err) {
+    galat.textContent = err.message;
+    localStorage.removeItem(KUNCI_CACHE); // lowongan mungkin sudah ditutup
+  }
+  tombol.disabled = false;
+  tombol.textContent = 'Kirim Lamaran';
+});
+
+const LANGKAH = ['Baru', 'Screening', 'Wawancara', 'Hasil Akhir'];
+const TAHAP_KE = { Baru: 0, 'Screening Berkas': 1, Wawancara: 2, Penawaran: 3, Diterima: 3, Ditolak: 3 };
+function gambarHasil(h) {
+  const ke = TAHAP_KE[h.status] ?? 0;
+  const jadwal = h.jadwalWawancara ? `<p>Jadwal wawancara: <b>${esc(tanggal(h.jadwalWawancara))}, pukul ${esc(h.jadwalWawancara.slice(11).replace(':', '.'))} WIB</b></p>` : '';
+  $('#hasil').innerHTML = `<p class="redup">${esc(h.kode)} · ${esc(h.posisi)}</p>
+    <ol class="langkah">${LANGKAH.map((x, i) => `<li class="${i <= ke ? 'lewat' : ''}" ${i === ke ? 'aria-current="step"' : ''}>${x}</li>`).join('')}</ol>
+    <h3>Status: ${esc(h.status === 'Screening Berkas' ? 'Screening' : h.status === 'Ditolak' ? 'Belum dapat dilanjutkan' : h.status)}</h3>${jadwal}
+    ${h.status === 'Ditolak' ? '<p>Terima kasih sudah melamar. Saat ini lamaran Anda belum dapat kami lanjutkan. Semoga sukses, dan silakan melamar kembali pada kesempatan lain.</p>' : ''}`;
+  $('#hasil').hidden = false;
+}
+
+$('#cek').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, tombol = form.querySelector('button'), galat = form.querySelector('.galat');
+  galat.textContent = '';
+  $('#hasil').hidden = true;
+  tombol.disabled = true;
+  tombol.textContent = 'Memeriksa...';
+  try { gambarHasil(await panggil({ aksi: 'cekStatus', kode: form.elements.kode.value, kontak: form.elements.kontak.value })); }
+  catch (err) { galat.textContent = err.message; }
+  tombol.disabled = false;
+  tombol.textContent = 'Cek status';
+});
+
+document.addEventListener('click', e => {
+  const lamar = e.target.closest('[data-lamar]');
+  if (lamar) buka(lamar.dataset.lamar);
+  if (e.target.id === 'ulang') muat();
+});
+$('#buka-cek').onclick = () => $('#jendela-cek').showModal();
+$('#tutup-cek').onclick = () => $('#jendela-cek').close();
+$('#kembali').onclick = $('#lagi').onclick = () => tampil('daftar');
+$('#salin').onclick = () => navigator.clipboard.writeText($('#kode').textContent).then(() => { $('#salin').textContent = 'Tersalin'; });
+muat();

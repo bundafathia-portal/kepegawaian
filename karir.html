@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal Karier · RSIA. Bunda Fathia</title>
+  <meta name="description" content="Lowongan kerja RSIA. Bunda Fathia Purwakarta.">
+  <link rel="stylesheet" href="karir.css">
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="">
+    <div class="nama"><h1>RSIA. Bunda Fathia</h1><p>Portal Karier &amp; Rekrutmen</p></div>
+    <button type="button" class="pinggir" id="buka-cek">Cek Status Lamaran</button>
+  </header>
+
+  <main>
+    <section id="daftar">
+      <p class="ingat">Rekrutmen tidak dipungut biaya apa pun.</p>
+      <div id="lowongan" class="petak" aria-live="polite">
+        <div class="kartu rangka" aria-label="Memuat lowongan"><i></i><i></i><i></i></div>
+        <div class="kartu rangka" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <section id="detail" class="sempit" hidden>
+      <button type="button" class="tautan" id="kembali">← Semua lowongan</button>
+      <article class="kartu" id="rincian"></article>
+      <form id="lamar" novalidate>
+        <fieldset class="kartu">
+          <legend>1. Data Diri</legend>
+          <label>Nama lengkap *<input name="nama" required minlength="3" maxlength="100" autocomplete="name"></label>
+          <label>No. WhatsApp *<input name="hp" type="tel" required inputmode="numeric" pattern="[0-9+ \-]{9,18}" placeholder="08xxxxxxxxxx" autocomplete="tel"></label>
+          <label>Email *<input name="email" type="email" required maxlength="100" autocomplete="email"></label>
+          <label>Pendidikan terakhir *
+            <select name="pendidikan" required>
+              <option value="">Pilih pendidikan</option>
+              <option>SMA/SMK sederajat</option><option>D1</option><option>D3</option><option>D4</option><option>S1</option>
+              <option>Profesi (Ners/Apoteker/Dokter)</option><option>S2</option><option>Spesialis</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset class="kartu">
+          <legend>2. Kualifikasi</legend>
+          <label>Posisi yang dilamar<input name="posisi" readonly></label>
+          <label>Pengalaman kerja singkat<textarea name="pengalaman" rows="4" maxlength="1500" placeholder="Tempat, jabatan, dan lama bekerja"></textarea></label>
+          <label>No. STR/SIP <small>(opsional, untuk tenaga medis/paramedis)</small><input name="strSip" maxlength="60"></label>
+        </fieldset>
+        <fieldset class="kartu">
+          <legend>3. Unggah Berkas</legend>
+          <label class="unggah"><b>CV / berkas lamaran *</b><small>Format PDF, maksimal 2 MB.</small><input name="cv" type="file" accept="application/pdf,.pdf" required></label>
+          <p class="berkas" id="berkas" aria-live="polite"></p>
+        </fieldset>
+        <input name="situs" tabindex="-1" autocomplete="off" aria-hidden="true" class="jebakan">
+        <label class="centang"><input name="setuju" type="checkbox" required><span>Saya setuju data dan berkas saya disimpan RSIA. Bunda Fathia untuk proses rekrutmen. Data pelamar yang tidak diterima dihapus setelah 6 bulan.</span></label>
+        <p class="galat" role="alert"></p>
+        <button class="penuh" id="kirim">Kirim Lamaran</button>
+      </form>
+    </section>
+
+    <section id="berhasil" class="sempit" hidden>
+      <div class="kartu tengah">
+        <div class="centang-besar" aria-hidden="true">✓</div>
+        <h2>Lamaran terkirim</h2>
+        <p>Simpan kode ini untuk mengecek status lamaran Anda.</p>
+        <p class="kode-lamaran" id="kode"></p>
+        <button type="button" class="pinggir" id="salin">Salin Kode</button>
+        <button type="button" class="tautan" id="lagi">Lihat lowongan lain</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="jendela-cek" aria-labelledby="judul-cek">
+    <div class="atas"><h2 id="judul-cek">Cek Status Lamaran</h2><button type="button" class="tautan" id="tutup-cek" aria-label="Tutup">✕</button></div>
+    <form id="cek">
+      <label>Kode Lamaran<input name="kode" required placeholder="LMR-2027-001" autocapitalize="characters" maxlength="20"></label>
+      <label>No. WhatsApp yang didaftarkan<input name="kontak" type="tel" required inputmode="numeric" maxlength="20"></label>
+      <button class="penuh">Cek status</button>
+      <p class="galat" role="alert"></p>
+    </form>
+    <div id="hasil" hidden aria-live="polite"></div>
+  </dialog>
+  <script src="karir.js"></script>
+</body>
+</html>
