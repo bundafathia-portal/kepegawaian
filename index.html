@@ -133,8 +133,12 @@
   .orang.baru { background: #FFE4CC; color: #2E1500; border-radius: 10px; margin-top: 6px; } .orang[aria-current] { box-shadow: inset 3px 0 0 var(--utama); }
   .tag { background: #FF9D4D; color: #2E1500; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; }
   @media (max-width: 759px) { .setuju.buka-rincian .daftar-orang { display: none; } .setuju:not(.buka-rincian) .rincian { display: none; } }
-  .aspek { border: 0; border-top: 1px solid #E6DFE4; padding: 10px 0 0; margin: 0 0 6px; min-width: 0; } .aspek legend { font-weight: 600; padding: 0; }
-  .skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 4px 0 8px; } .skala label { margin: 0; position: relative; }
+  .nilai-hal { max-width: 940px; } .nilai-dua { display: grid; gap: 16px; margin-top: 12px; }
+  .nilai-dua aside p { margin-top: 0; } .nilai-dua dl { display: grid; gap: 8px; margin: 0; } .nilai-dua dt { font-size: 12px; color: var(--redup); } .nilai-dua dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .sementara { margin-top: 12px; background: #FDEFF4; border-radius: 10px; padding: 10px 12px; } .sementara span, .sementara b { display: block; } .sementara b { font-size: 28px; line-height: 1.3; }
+  @media (min-width: 760px) { .nilai-dua { grid-template-columns: 230px minmax(0, 1fr); align-items: start; } .nilai-dua aside { position: sticky; top: 12px; } }
+  .aspek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; border-top: 1px solid #E6DFE4; padding: 10px 0; } .a-nama { flex: 1 1 190px; font-weight: 600; } .aspek details { flex-basis: 100%; } .aspek summary { font-size: 13px; color: var(--utama); }
+  .skala { display: grid; grid-template-columns: repeat(5, 44px); gap: 6px; } .skala label { margin: 0; position: relative; }
   .skala input { position: absolute; opacity: 0; width: 1px; } .skala span { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--tepi); border-radius: 8px; background: #fff; color: var(--teks); font-size: 17px; cursor: pointer; }
   .skala input:checked + span { background: var(--utama); border-color: var(--utama); color: #fff; font-weight: 600; } .skala input:focus-visible + span { outline: 3px solid var(--utama); outline-offset: 2px; }
   #ke-nilai { margin-bottom: 10px; background: #fff; color: var(--utama); } summary { cursor: pointer; }
@@ -673,18 +677,29 @@ window.google = { script: { run: (function jalan(ok, gagal) {
     kerangka('<p class="redup">Memuat penilaian…</p>');
     const j = await panggil({ aksi: 'penilaianDaftar' }).catch(() => ({ ok: false, pesan: 'Terjadi kesalahan. Coba lagi.' }));
     if (!token) return;
-    const baris = (k, v) => `<h3>${k}</h3><p style="white-space:pre-line">${e(v || '-')}</p>`;
+    const baris = (k, v) => `<div><dt>${k}</dt><dd>${e(v || '-')}</dd></div>`;
     const lembar = (x, n) => `<details class="kartu"${j.daftar.length === 1 ? ' open' : ''}><summary><b>${e(x.nama)}</b> · ${e(x.posisi)}${x.skor ? ` · <span class="cap ok">Nilai ${e(x.skor)}</span>` : ''}</summary>
-      ${x.jadwal ? `<p class="redup">Wawancara ${tgl(x.jadwal.slice(0, 10))}, pukul ${e(x.jadwal.slice(11).replace(':', '.'))}</p>` : ''}
-      ${baris('Pendidikan', x.pendidikan)}${baris('Pengalaman', x.pengalaman)}${baris('STR/SIP', x.strSip)}${baris('Pelatihan', x.pelatihan)}
+      <div class="nilai-dua"><aside>
+        ${x.jadwal ? `<p class="redup">Wawancara ${tgl(x.jadwal.slice(0, 10))}, pukul ${e(x.jadwal.slice(11).replace(':', '.'))}</p>` : ''}
+        <dl>${baris('Pendidikan', x.pendidikan)}${baris('Pengalaman', x.pengalaman)}${baris('STR/SIP', x.strSip)}${baris('Pelatihan', x.pelatihan)}</dl>
+        <div class="sementara" aria-live="polite" aria-atomic="true"></div></aside>
       <form data-id="${e(x.id)}"><p class="redup">${ARTI_NILAI}</p>
-        ${j.aspek.map(([nama, bobot], i) => `<fieldset class="aspek"><legend>${e(nama)} <small>(bobot ${bobot})</small></legend>
-          <div class="skala">${[1, 2, 3, 4, 5].map(v => `<label><input type="radio" name="n${i}" value="${v}"${x.nilai[i] === v ? ' checked' : ''}><span>${v}</span></label>`).join('')}</div>
-          <label>Catatan<textarea name="c${i}" rows="2" maxlength="300">${e(x.catatanAspek[i] || '')}</textarea></label></fieldset>`).join('')}
+        ${j.aspek.map(([nama, bobot], i) => `<div class="aspek"><div class="a-nama">${e(nama)} <small class="redup">bobot ${bobot}</small></div>
+          <div class="skala" role="radiogroup" aria-label="${e(nama)}">${[1, 2, 3, 4, 5].map(v => `<label><input type="radio" name="n${i}" value="${v}"${x.nilai[i] === v ? ' checked' : ''}><span>${v}</span></label>`).join('')}</div>
+          <details${x.catatanAspek[i] ? ' open' : ''}><summary>+ catatan</summary><textarea name="c${i}" rows="2" maxlength="300" aria-label="Catatan ${e(nama)}">${e(x.catatanAspek[i] || '')}</textarea></details></div>`).join('')}
         <label>Catatan umum<textarea name="catatan" rows="3" maxlength="1000">${e(x.catatan || '')}</textarea></label>
-        <p class="galat" role="alert"></p><button type="submit" class="penuh">${x.skor ? 'Simpan perubahan nilai' : 'Kirim Penilaian'}</button></form></details>`;
-    kerangka(`<button type="button" class="tautan" id="dari-nilai">← Persetujuan</button><h2>Penilaian wawancara</h2>${pesan ? `<p class="cap ok">${e(pesan)}</p>` : ''}
-      ${!j.ok ? `<p class="salahnya">${e(j.pesan)}</p>` : j.daftar.length ? j.daftar.map(lembar).join('') : '<p class="redup">Belum ada calon karyawan yang perlu Anda nilai.</p>'}`);
+        <p class="galat" role="alert"></p><button type="submit" class="penuh">${x.skor ? 'Simpan perubahan nilai' : 'Kirim Penilaian'}</button></form></div></details>`;
+    kerangka(`<div class="nilai-hal"><button type="button" class="tautan" id="dari-nilai">← Persetujuan</button><h2>Penilaian wawancara</h2>${pesan ? `<p class="cap ok">${e(pesan)}</p>` : ''}
+      ${!j.ok ? `<p class="salahnya">${e(j.pesan)}</p>` : j.daftar.length ? j.daftar.map(lembar).join('') : '<p class="redup">Belum ada calon karyawan yang perlu Anda nilai.</p>'}</div>`);
+    // Angka sementara: jumlah bobot dari aspek yang sudah diisi, rumusnya sama dengan di server.
+    app.querySelectorAll('form[data-id]').forEach(form => {
+      const hitung = () => {
+        const nilai = j.aspek.map((a, i) => Number(new FormData(form).get('n' + i)));
+        form.parentElement.querySelector('.sementara').innerHTML = `<span class="redup">Nilai sementara</span><b>${Math.round(j.aspek.reduce((t, a, i) => t + a[1] * nilai[i] / 5, 0))}</b><span class="redup">${nilai.filter(Boolean).length} dari ${j.aspek.length} terisi</span>`;
+      };
+      form.addEventListener('change', hitung);
+      hitung();
+    });
     $('#dari-nilai').onclick = () => pindah('setuju');
     app.querySelectorAll('form[data-id]').forEach(form => saatKirim(form, async f => {
       const nilai = j.aspek.map((a, i) => Number(f.get('n' + i))), kosong = nilai.findIndex(v => !v);
