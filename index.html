@@ -57,6 +57,7 @@
   .m-kepala { grid-column: 1; } .m-fitur { grid-column: 1; } .m-kaki { grid-column: 1 / -1; margin-top: 20px; font-size: 13px; color: var(--redup); }
   .m-isian { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .m-isian form { background: #fff; border-radius: 14px; padding: 24px; color: var(--teks); }
+  .karir { display: block; margin-top: 10px; padding: 11px; text-align: center; border: 1px solid var(--utama); border-radius: 8px; background: #fff; font-weight: 600; text-decoration: none; }
   .fitur { display: flex; gap: 12px; margin-top: 14px; font-size: 14px; }
   .fitur i { flex: none; width: 36px; height: 36px; border-radius: 9px; background: #fff; display: flex; align-items: center; justify-content: center; }
   .fitur svg { width: 20px; height: 20px; fill: none; stroke: var(--utama); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -243,7 +244,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
   const halamanDepan = form => `<div class="masuk">
       <div class="m-kepala"><div class="baris"><img class="logo" src="${LOGO}" alt="Logo RSIA Bunda Fathia"><span>Care With Heart</span></div>
         <h1>Portal Karyawan<br>RSIA. Bunda Fathia</h1><div>Urusan kepegawaian Anda di satu tempat.</div></div>
-      <div class="m-isian">${form}</div>
+      <div class="m-isian">${form}<a class="karir" href="https://bundafathia-portal.github.io/kepegawaian/karir.html" target="_blank" rel="noopener">Informasi Karir &amp; Lowongan →</a></div>
       <div class="m-fitur">${FITUR.map(([k, judul, ket]) => `<div class="fitur"><i><svg viewBox="0 0 24 24" aria-hidden="true">${IKON[k]}</svg></i><div><b>${judul}</b>${ket}</div></div>`).join('')}
         <p class="redup">Absen hadir dan pulang tetap lewat aplikasi Android Absensi RSIABF.</p></div>
       <div class="m-kaki">${ALAMAT}<br>${KONTAK} · Versi ${VERSI}</div></div>`;
