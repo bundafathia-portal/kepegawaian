@@ -18,12 +18,21 @@ async function panggil(isi) {
   return hasil;
 }
 
+const ikon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const IKON_LOKASI = ikon('<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>');
+const IKON_TANGGAL = ikon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>');
+const sisaHari = batas => {
+  const n = Math.round((new Date(batas + 'T00:00') - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  return n < 0 ? '' : n === 0 ? 'Ditutup hari ini' : `Ditutup dalam ${n} hari`;
+};
 const info = l => `<p class="redup">${esc(l.unit || '-')}</p><span class="cap">${esc(l.tipe)}</span>
-  <p class="redup">${esc(l.lokasi)}${l.batas ? ` · Batas lamaran ${esc(tanggal(l.batas))}` : ''}</p>`;
+  <p class="redup baris">${IKON_LOKASI}${esc(l.lokasi)}</p>
+  ${l.batas ? `<p class="redup baris">${IKON_TANGGAL}<span>Batas lamaran ${esc(tanggal(l.batas))}${sisaHari(l.batas) ? ` · <b>${sisaHari(l.batas)}</b>` : ''}</span></p>` : ''}`;
 
 function gambarDaftar() {
+  $('#lowongan').classList.toggle('grid-lowongan--single', lowongan.length === 1);
   $('#lowongan').innerHTML = lowongan.length
-    ? lowongan.map(l => `<article class="kartu"><h2>${esc(l.posisi)}</h2>${info(l)}<button type="button" data-lamar="${esc(l.id)}">Lihat Detail &amp; Lamar</button></article>`).join('')
+    ? lowongan.map(l => `<article class="kartu"><div class="info"><h2>${esc(l.posisi)}</h2>${info(l)}</div><button type="button" data-lamar="${esc(l.id)}">Lihat Detail &amp; Lamar</button></article>`).join('')
     : '<p class="kartu">Saat ini belum ada lowongan aktif. Silakan pantau kembali secara berkala.</p>';
 }
 

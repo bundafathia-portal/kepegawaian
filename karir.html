@@ -9,17 +9,27 @@
 </head>
 <body>
   <header>
+    <div class="wadah">
     <img src="logo.png" alt="">
     <div class="nama"><h1>RSIA. Bunda Fathia</h1><p>Portal Karier &amp; Rekrutmen</p></div>
-    <button type="button" class="pinggir" id="buka-cek">Cek Status Lamaran</button>
+    <button type="button" class="pinggir" id="buka-cek">Cek Status<span class="panjang"> Lamaran</span></button>
+    </div>
   </header>
 
-  <main>
+  <main class="wadah">
     <section id="daftar">
-      <p class="ingat">Rekrutmen tidak dipungut biaya apa pun.</p>
+      <div class="pembuka">
+        <h2>Bergabung Bersama RSIA. Bunda Fathia</h2>
+        <p>Temukan peluang karier terbaik dan kirimkan lamaran Anda secara online.</p>
+      </div>
+      <p class="ingat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M12 8v5M12 16h.01"/></svg>Rekrutmen tidak dipungut biaya apa pun.</p>
       <div id="lowongan" class="petak" aria-live="polite">
         <div class="kartu rangka" aria-label="Memuat lowongan"><i></i><i></i><i></i></div>
         <div class="kartu rangka" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <div class="kartu seleksi">
+        <h3>Alur Proses Seleksi</h3>
+        <ol><li><b>1</b>Kirim Lamaran</li><li><b>2</b>Screening Berkas</li><li><b>3</b>Wawancara</li><li><b>4</b>Hasil Akhir</li></ol>
       </div>
     </section>
 
@@ -69,6 +79,8 @@
       </div>
     </section>
   </main>
+
+  <footer><div class="wadah"><strong>RSIA. Bunda Fathia</strong> · Jl. Ibrahim Singadilaga No. 95–97, Purwakarta · © 2027 Rekrutmen HRD</div></footer>
 
   <dialog id="jendela-cek" aria-labelledby="judul-cek">
     <div class="atas"><h2 id="judul-cek">Cek Status Lamaran</h2><button type="button" class="tautan" id="tutup-cek" aria-label="Tutup">✕</button></div>
