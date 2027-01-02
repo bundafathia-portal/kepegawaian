@@ -16,28 +16,47 @@
     </div>
   </header>
 
-  <main class="wadah">
+  <main>
     <section id="daftar">
-      <div class="pembuka">
+      <div class="pembuka"><div class="wadah">
         <h2>Bergabung Bersama RSIA. Bunda Fathia</h2>
         <p>Temukan peluang karier terbaik dan kirimkan lamaran Anda secara online.</p>
-      </div>
-      <p class="ingat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M12 8v5M12 16h.01"/></svg>Rekrutmen tidak dipungut biaya apa pun.</p>
-      <div id="lowongan" class="petak" aria-live="polite">
-        <div class="kartu rangka" aria-label="Memuat lowongan"><i></i><i></i><i></i></div>
-        <div class="kartu rangka" aria-hidden="true"><i></i><i></i><i></i></div>
-      </div>
-      <div class="kartu seleksi">
-        <h3>Alur Proses Seleksi</h3>
-        <ol><li><b>1</b>Kirim Lamaran</li><li><b>2</b>Screening Berkas</li><li><b>3</b>Wawancara</li><li><b>4</b>Hasil Akhir</li></ol>
+        <p class="ingat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Rekrutmen tidak dipungut biaya apa pun.</p>
+      </div></div>
+      <div class="wadah dua">
+        <div>
+          <h2 class="judul-bagian">Lowongan tersedia <span id="jumlah"></span></h2>
+          <div id="lowongan" class="petak" aria-live="polite">
+            <div class="kartu rangka" aria-label="Memuat lowongan"><i></i><i></i><i></i></div>
+            <div class="kartu rangka" aria-hidden="true"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <aside>
+          <h2 class="judul-bagian">Alur Proses Seleksi</h2>
+          <div class="kartu">
+            <ol class="seleksi">
+              <li><b>Kirim Lamaran</b>Isi formulir dan unggah CV.</li>
+              <li><b>Screening Berkas</b>HRD memeriksa berkas Anda.</li>
+              <li><b>Wawancara</b>Jadwal tampil di Cek Status.</li>
+              <li><b>Hasil Akhir</b>Lihat lewat Cek Status Lamaran.</li>
+            </ol>
+            <h3>Siapkan sebelum melamar</h3>
+            <ul class="siapkan">
+              <li>CV dalam satu file PDF, maksimal 2 MB</li>
+              <li>No. WhatsApp dan email yang aktif</li>
+              <li>No. STR/SIP bagi tenaga kesehatan</li>
+            </ul>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <section id="detail" class="sempit" hidden>
+    <section id="detail" class="wadah" hidden>
       <button type="button" class="tautan" id="kembali">← Semua lowongan</button>
+      <div class="dua lamaran">
       <article class="kartu" id="rincian"></article>
       <form id="lamar" novalidate>
-        <fieldset class="kartu">
+        <fieldset class="kartu sepasang">
           <legend>1. Data Diri</legend>
           <label>Nama lengkap *<input name="nama" required minlength="3" maxlength="100" autocomplete="name"></label>
           <label>No. WhatsApp *<input name="hp" type="tel" required inputmode="numeric" pattern="[0-9+ \-]{9,18}" placeholder="08xxxxxxxxxx" autocomplete="tel"></label>
@@ -66,9 +85,10 @@
         <p class="galat" role="alert"></p>
         <button class="penuh" id="kirim">Kirim Lamaran</button>
       </form>
+      </div>
     </section>
 
-    <section id="berhasil" class="sempit" hidden>
+    <section id="berhasil" class="wadah" hidden>
       <div class="kartu tengah">
         <div class="centang-besar" aria-hidden="true">✓</div>
         <h2>Lamaran terkirim</h2>

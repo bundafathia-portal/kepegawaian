@@ -25,14 +25,15 @@ const sisaHari = batas => {
   const n = Math.round((new Date(batas + 'T00:00') - new Date().setHours(0, 0, 0, 0)) / 864e5);
   return n < 0 ? '' : n === 0 ? 'Ditutup hari ini' : `Ditutup dalam ${n} hari`;
 };
-const info = l => `<p class="redup">${esc(l.unit || '-')}</p><span class="cap">${esc(l.tipe)}</span>
-  <p class="redup baris">${IKON_LOKASI}${esc(l.lokasi)}</p>
-  ${l.batas ? `<p class="redup baris">${IKON_TANGGAL}<span>Batas lamaran ${esc(tanggal(l.batas))}${sisaHari(l.batas) ? ` · <b>${sisaHari(l.batas)}</b>` : ''}</span></p>` : ''}`;
+const info = l => `<p class="redup">${esc(l.unit || '-')}</p>
+  <div class="meta"><span class="cap">${esc(l.tipe)}</span><span class="baris">${IKON_LOKASI}${esc(l.lokasi)}</span>
+  ${l.batas ? `<span class="baris">${IKON_TANGGAL}<span>Batas ${esc(tanggal(l.batas))}</span></span>${sisaHari(l.batas) ? `<b class="sisa">${sisaHari(l.batas)}</b>` : ''}` : ''}</div>`;
 
 function gambarDaftar() {
+  $('#jumlah').textContent = lowongan.length || '';
   $('#lowongan').classList.toggle('grid-lowongan--single', lowongan.length === 1);
   $('#lowongan').innerHTML = lowongan.length
-    ? lowongan.map(l => `<article class="kartu"><div class="info"><h2>${esc(l.posisi)}</h2>${info(l)}</div><button type="button" data-lamar="${esc(l.id)}">Lihat Detail &amp; Lamar</button></article>`).join('')
+    ? lowongan.map(l => `<article class="kartu"><div class="info"><h3>${esc(l.posisi)}</h3>${info(l)}${l.deskripsi ? `<p class="cuplikan">${esc(l.deskripsi)}</p>` : ''}</div><button type="button" data-lamar="${esc(l.id)}">Lihat Detail &amp; Lamar</button></article>`).join('')
     : '<p class="kartu">Saat ini belum ada lowongan aktif. Silakan pantau kembali secara berkala.</p>';
 }
 
