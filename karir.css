@@ -59,6 +59,7 @@ main { flex: 1; }
 #daftar .dua, #detail, #berhasil { padding-block: 20px 32px; }
 #berhasil { max-width: 560px; }
 #pra { max-width: 680px; padding-block: 16px 32px; } #batal-pra { padding-left: 0; }
+.tawaran { border: 1px solid var(--warna-tepi); border-radius: 10px; padding: 12px; margin-top: 10px; } .tawaran p { margin: 0 0 8px; } .tawaran .pilihan button { flex-basis: 120px; }
 .pilihan { display: flex; flex-wrap: wrap; gap: 8px; } .pilihan button { flex: 1 1 200px; }
 .sepasang .lebar { grid-column: 1 / -1; }
 #hasil .pilihan { margin-top: 10px; }

@@ -123,6 +123,27 @@ const LANGKAH = ['Baru', 'Screening', 'Wawancara', 'Hasil Akhir'];
 const TAHAP_KE = { Baru: 0, 'Screening Berkas': 1, Wawancara: 2, Penawaran: 3, Diterima: 3, Ditolak: 3 };
 let kunci = null; // kode + kontak dari Cek Status, dipakai lagi saat mengirim formulir
 const KONFIRMASI = { hadir: 'Anda sudah mengonfirmasi akan hadir.', ulang: 'Permintaan jadwal ulang sudah terkirim. Tunggu kabar dari HRD.' };
+// Nominal gaji tidak pernah ada di sini; dijelaskan lewat surat yang ditandatangani di rumah sakit.
+function kartuTawaran(t) {
+  const jadwal = t.jadwalTtd ? `${tanggal(t.jadwalTtd)}, pukul ${t.jadwalTtd.slice(11).replace(':', '.')} WIB` : 'menunggu kabar dari HRD';
+  const baris = [['Status kerja', [t.statusKerja, t.lama].filter(Boolean).join(', ')], ['Tanggal mulai', tanggal(t.mulai)], ['Tanda tangan di rumah sakit', jadwal], ['Jawab sebelum', tanggal(t.batas)]];
+  return `<div class="tawaran">${baris.filter(b => b[1]).map(([k, v]) => `<p><span class="redup">${k}</span><br><b>${esc(v)}</b></p>`).join('')}
+    <p class="redup">Rincian gaji dijelaskan di surat penawaran saat tanda tangan.</p>
+    ${t.jawaban === 'terima' ? '<p><b>Anda sudah menerima penawaran ini. Sampai jumpa di rumah sakit.</b></p>'
+      : t.jawaban === 'tolak' ? '<p><b>Anda menolak penawaran ini. Terima kasih sudah mengabari.</b></p>'
+      : t.bolehJawab ? '<div class="pilihan"><button type="button" data-jawab="terima">Terima penawaran</button><button type="button" class="pinggir" data-jawab="tolak">Tolak</button></div><p class="galat" role="alert"></p>'
+      : '<p><b>Batas waktu menjawab sudah lewat. Hubungi HRD.</b></p>'}</div>`;
+}
+async function jawabPenawaran(tombol) {
+  const jawab = tombol.dataset.jawab, semua = [...tombol.parentElement.children], galat = $('#hasil .tawaran .galat');
+  if (!confirm(jawab === 'terima' ? 'Terima penawaran ini? Jawaban tidak bisa diubah sendiri.' : 'Tolak penawaran ini? Jawaban tidak bisa diubah sendiri.')) return;
+  semua.forEach(b => { b.disabled = true; });
+  galat.textContent = '';
+  try {
+    const { penawaran } = await panggil({ aksi: 'jawabPenawaran', kode: kunci.kode, kontak: kunci.kontak, jawab });
+    $('#hasil .tawaran').outerHTML = kartuTawaran(penawaran);
+  } catch (err) { galat.textContent = err.message; semua.forEach(b => { b.disabled = false; }); }
+}
 function gambarHasil(h) {
   const ke = TAHAP_KE[h.status] ?? 0;
   const jadwal = h.jadwalWawancara ? `<p>Jadwal wawancara: <b>${esc(tanggal(h.jadwalWawancara))}, pukul ${esc(h.jadwalWawancara.slice(11).replace(':', '.'))} WIB</b></p>` : '';
@@ -131,6 +152,7 @@ function gambarHasil(h) {
     <h3>Status: ${esc(h.status === 'Screening Berkas' ? 'Screening' : h.status === 'Ditolak' ? 'Belum dapat dilanjutkan' : h.status)}</h3>${jadwal}
     ${h.status === 'Wawancara' ? `${h.konfirmasi ? `<p><b>${KONFIRMASI[h.konfirmasi]}</b></p>` : '<p>Isi formulir pra-wawancara dan konfirmasi kehadiran Anda.</p>'}
       <div class="pilihan"><button type="button" id="buka-pra">${h.konfirmasi ? 'Isi ulang formulir' : 'Isi formulir pra-wawancara'}</button></div>` : ''}
+    ${h.penawaran ? kartuTawaran(h.penawaran) : ''}
     ${h.status === 'Ditolak' ? '<p>Terima kasih sudah melamar. Saat ini lamaran Anda belum dapat kami lanjutkan. Semoga sukses, dan silakan melamar kembali pada kesempatan lain.</p>' : ''}`;
   $('#hasil').hidden = false;
 }
@@ -182,6 +204,7 @@ $('#isian').addEventListener('submit', async e => {
 
 document.addEventListener('click', e => {
   if (e.target.id === 'buka-pra') { $('#jendela-cek').close(); $('#pra-info').textContent = kunci.info; tampil('pra'); }
+  if (e.target.dataset.jawab) jawabPenawaran(e.target);
   const lamar = e.target.closest('[data-lamar]');
   if (lamar) buka(lamar.dataset.lamar);
   if (e.target.id === 'ulang') muat();
