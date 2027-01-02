@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Portal Karier · RSIA. Bunda Fathia</title>
   <meta name="description" content="Lowongan kerja RSIA. Bunda Fathia Purwakarta.">
-  <link rel="stylesheet" href="karir.css">
+  <link rel="stylesheet" href="karir.css?v=4">
 </head>
 <body>
   <header>
@@ -88,6 +88,69 @@
       </div>
     </section>
 
+    <section id="pra" class="wadah" hidden>
+      <button type="button" class="tautan" id="batal-pra">← Kembali</button>
+      <h2>Formulir Pra-Wawancara</h2>
+      <p class="redup" id="pra-info"></p>
+      <form id="isian" novalidate>
+        <fieldset class="kartu sepasang">
+          <legend>1. Data Diri</legend>
+          <label>Tempat lahir *<input name="tempatLahir" required maxlength="60"></label>
+          <label>Tanggal lahir *<input name="tglLahir" type="date" required></label>
+          <label class="lebar">Alamat domisili *<textarea name="alamat" rows="2" required maxlength="300"></textarea></label>
+        </fieldset>
+        <fieldset class="kartu sepasang">
+          <legend>2. Pendidikan</legend>
+          <label>Institusi *<input name="institusi" required maxlength="120"></label>
+          <label>Jurusan<input name="jurusan" maxlength="100"></label>
+          <label>Tahun lulus *<input name="tahunLulus" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label>
+          <label>IPK / nilai<input name="ipk" maxlength="20"></label>
+        </fieldset>
+        <fieldset class="kartu sepasang">
+          <legend>Pengalaman kerja 1 <small>(kosongkan bila tidak ada)</small></legend>
+          <label>Tempat kerja<input name="tempat1" maxlength="100"></label>
+          <label>Jabatan<input name="jabatan1" maxlength="100"></label>
+          <label>Dari<input name="dari1" type="month"></label>
+          <label>Sampai<input name="sampai1" type="month"></label>
+          <label class="lebar">Alasan berhenti<input name="alasan1" maxlength="200"></label>
+        </fieldset>
+        <fieldset class="kartu sepasang">
+          <legend>Pengalaman kerja 2 <small>(kosongkan bila tidak ada)</small></legend>
+          <label>Tempat kerja<input name="tempat2" maxlength="100"></label>
+          <label>Jabatan<input name="jabatan2" maxlength="100"></label>
+          <label>Dari<input name="dari2" type="month"></label>
+          <label>Sampai<input name="sampai2" type="month"></label>
+          <label class="lebar">Alasan berhenti<input name="alasan2" maxlength="200"></label>
+        </fieldset>
+        <fieldset class="kartu sepasang">
+          <legend>Pengalaman kerja 3 <small>(kosongkan bila tidak ada)</small></legend>
+          <label>Tempat kerja<input name="tempat3" maxlength="100"></label>
+          <label>Jabatan<input name="jabatan3" maxlength="100"></label>
+          <label>Dari<input name="dari3" type="month"></label>
+          <label>Sampai<input name="sampai3" type="month"></label>
+          <label class="lebar">Alasan berhenti<input name="alasan3" maxlength="200"></label>
+        </fieldset>
+        <fieldset class="kartu sepasang">
+          <legend>3. Kompetensi</legend>
+          <label>No. STR/SIP<input name="strNomor" maxlength="60"></label>
+          <label>STR/SIP berlaku sampai<input name="strBerlaku" type="date"></label>
+          <label class="lebar">Pelatihan / sertifikat<textarea name="pelatihan" rows="3" maxlength="1000"></textarea></label>
+        </fieldset>
+        <fieldset class="kartu">
+          <legend>4. Kesediaan</legend>
+          <label class="centang"><input name="malam" type="checkbox"><span>Bersedia shift malam</span></label>
+          <label class="centang"><input name="libur" type="checkbox"><span>Bersedia bekerja pada hari libur</span></label>
+          <label>Bisa mulai bekerja<input name="mulai" type="date"></label>
+        </fieldset>
+        <fieldset class="kartu">
+          <legend>5. Konfirmasi Kehadiran</legend>
+          <label>Alasan dan usulan waktu <small>(diisi hanya bila minta jadwal ulang)</small><textarea name="alasanUlang" rows="2" maxlength="300"></textarea></label>
+          <p class="galat" role="alert"></p>
+          <div class="pilihan"><button value="hadir">Saya akan hadir</button><button value="ulang" class="pinggir">Minta jadwal ulang</button></div>
+        </fieldset>
+      </form>
+    </section>
+
     <section id="berhasil" class="wadah" hidden>
       <div class="kartu tengah">
         <div class="centang-besar" aria-hidden="true">✓</div>
@@ -112,6 +175,6 @@
     </form>
     <div id="hasil" hidden aria-live="polite"></div>
   </dialog>
-  <script src="karir.js"></script>
+  <script src="karir.js?v=4"></script>
 </body>
 </html>

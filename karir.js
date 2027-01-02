@@ -52,7 +52,7 @@ async function muat() {
 }
 
 function tampil(bagian) {
-  ['daftar', 'detail', 'berhasil'].forEach(x => { $('#' + x).hidden = x !== bagian; });
+  ['daftar', 'detail', 'pra', 'berhasil'].forEach(x => { $('#' + x).hidden = x !== bagian; });
   window.scrollTo(0, 0);
 }
 
@@ -121,12 +121,16 @@ $('#lamar').addEventListener('submit', async e => {
 
 const LANGKAH = ['Baru', 'Screening', 'Wawancara', 'Hasil Akhir'];
 const TAHAP_KE = { Baru: 0, 'Screening Berkas': 1, Wawancara: 2, Penawaran: 3, Diterima: 3, Ditolak: 3 };
+let kunci = null; // kode + kontak dari Cek Status, dipakai lagi saat mengirim formulir
+const KONFIRMASI = { hadir: 'Anda sudah mengonfirmasi akan hadir.', ulang: 'Permintaan jadwal ulang sudah terkirim. Tunggu kabar dari HRD.' };
 function gambarHasil(h) {
   const ke = TAHAP_KE[h.status] ?? 0;
   const jadwal = h.jadwalWawancara ? `<p>Jadwal wawancara: <b>${esc(tanggal(h.jadwalWawancara))}, pukul ${esc(h.jadwalWawancara.slice(11).replace(':', '.'))} WIB</b></p>` : '';
   $('#hasil').innerHTML = `<p class="redup">${esc(h.kode)} · ${esc(h.posisi)}</p>
     <ol class="langkah">${LANGKAH.map((x, i) => `<li class="${i <= ke ? 'lewat' : ''}" ${i === ke ? 'aria-current="step"' : ''}>${x}</li>`).join('')}</ol>
     <h3>Status: ${esc(h.status === 'Screening Berkas' ? 'Screening' : h.status === 'Ditolak' ? 'Belum dapat dilanjutkan' : h.status)}</h3>${jadwal}
+    ${h.status === 'Wawancara' ? `${h.konfirmasi ? `<p><b>${KONFIRMASI[h.konfirmasi]}</b></p>` : '<p>Isi formulir pra-wawancara dan konfirmasi kehadiran Anda.</p>'}
+      <div class="pilihan"><button type="button" id="buka-pra">${h.konfirmasi ? 'Isi ulang formulir' : 'Isi formulir pra-wawancara'}</button></div>` : ''}
     ${h.status === 'Ditolak' ? '<p>Terima kasih sudah melamar. Saat ini lamaran Anda belum dapat kami lanjutkan. Semoga sukses, dan silakan melamar kembali pada kesempatan lain.</p>' : ''}`;
   $('#hasil').hidden = false;
 }
@@ -138,19 +142,52 @@ $('#cek').addEventListener('submit', async e => {
   $('#hasil').hidden = true;
   tombol.disabled = true;
   tombol.textContent = 'Memeriksa...';
-  try { gambarHasil(await panggil({ aksi: 'cekStatus', kode: form.elements.kode.value, kontak: form.elements.kontak.value })); }
+  try {
+    const isi = { kode: form.elements.kode.value, kontak: form.elements.kontak.value };
+    const hasil = await panggil({ aksi: 'cekStatus', ...isi });
+    // Formulir milik lamaran lain tidak boleh terbawa.
+    if (kunci && kunci.kode !== hasil.kode) $('#isian').reset();
+    kunci = { ...isi, kode: hasil.kode, info: `${hasil.kode} · ${hasil.posisi}` };
+    gambarHasil(hasil);
+  }
   catch (err) { galat.textContent = err.message; }
   tombol.disabled = false;
   tombol.textContent = 'Cek status';
 });
 
+$('#isian').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, el = form.elements, galat = form.querySelector('.galat'), tombol = [...form.querySelectorAll('button')];
+  const hadir = e.submitter?.value !== 'ulang';
+  galat.textContent = '';
+  const salah = [...el].find(x => x.willValidate && !x.checkValidity());
+  if (salah) { galat.textContent = `${salah.closest('label').firstChild.textContent.replace('*', '').trim()} belum diisi dengan benar.`; salah.focus(); return; }
+  if (!hadir && !el.alasanUlang.value.trim()) { galat.textContent = 'Tulis alasan dan usulan waktu untuk jadwal ulang.'; el.alasanUlang.focus(); return; }
+  const nilai = k => el[k].value.trim();
+  const isian = Object.fromEntries(['tempatLahir', 'tglLahir', 'alamat', 'institusi', 'jurusan', 'tahunLulus', 'ipk', 'strNomor', 'strBerlaku', 'pelatihan', 'mulai'].map(k => [k, nilai(k)]));
+  isian.pengalaman = [1, 2, 3].map(n => Object.fromEntries(['tempat', 'jabatan', 'dari', 'sampai', 'alasan'].map(k => [k, nilai(k + n)])));
+  isian.malam = el.malam.checked;
+  isian.libur = el.libur.checked;
+  tombol.forEach(b => { b.disabled = true; });
+  galat.textContent = '';
+  try {
+    await panggil({ aksi: 'isiPraWawancara', kode: kunci.kode, kontak: kunci.kontak, isian, hadir, alasan: nilai('alasanUlang') });
+    form.reset();
+    $('#hasil').hidden = true;
+    tampil('daftar');
+    alert(`Formulir terkirim. ${KONFIRMASI[hadir ? 'hadir' : 'ulang']}`);
+  } catch (err) { galat.textContent = err.message; }
+  tombol.forEach(b => { b.disabled = false; });
+});
+
 document.addEventListener('click', e => {
+  if (e.target.id === 'buka-pra') { $('#jendela-cek').close(); $('#pra-info').textContent = kunci.info; tampil('pra'); }
   const lamar = e.target.closest('[data-lamar]');
   if (lamar) buka(lamar.dataset.lamar);
   if (e.target.id === 'ulang') muat();
 });
 $('#buka-cek').onclick = () => $('#jendela-cek').showModal();
 $('#tutup-cek').onclick = () => $('#jendela-cek').close();
-$('#kembali').onclick = $('#lagi').onclick = () => tampil('daftar');
+$('#batal-pra').onclick = $('#kembali').onclick = $('#lagi').onclick = () => tampil('daftar');
 $('#salin').onclick = () => navigator.clipboard.writeText($('#kode').textContent).then(() => { $('#salin').textContent = 'Tersalin'; });
 muat();
