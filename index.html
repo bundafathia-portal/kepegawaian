@@ -133,6 +133,11 @@
   .orang.baru { background: #FFE4CC; color: #2E1500; border-radius: 10px; margin-top: 6px; } .orang[aria-current] { box-shadow: inset 3px 0 0 var(--utama); }
   .tag { background: #FF9D4D; color: #2E1500; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; }
   @media (max-width: 759px) { .setuju.buka-rincian .daftar-orang { display: none; } .setuju:not(.buka-rincian) .rincian { display: none; } }
+  .aspek { border: 0; border-top: 1px solid #E6DFE4; padding: 10px 0 0; margin: 0 0 6px; min-width: 0; } .aspek legend { font-weight: 600; padding: 0; }
+  .skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 4px 0 8px; } .skala label { margin: 0; position: relative; }
+  .skala input { position: absolute; opacity: 0; width: 1px; } .skala span { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--tepi); border-radius: 8px; background: #fff; color: var(--teks); font-size: 17px; cursor: pointer; }
+  .skala input:checked + span { background: var(--utama); border-color: var(--utama); color: #fff; font-weight: 600; } .skala input:focus-visible + span { outline: 3px solid var(--utama); outline-offset: 2px; }
+  #ke-nilai { margin-bottom: 10px; background: #fff; color: var(--utama); } summary { cursor: pointer; }
   /* Profil */
   .id-kartu { background: var(--utama); color: #fff; border-radius: 14px; padding: 16px; } .id-kartu button { background: #fff; border-color: #fff; color: var(--utama); padding: 4px 12px; font-size: 13px; }
   .id-kartu .orang-kartu { display: flex; gap: 14px; align-items: center; margin-top: 14px; }
@@ -209,7 +214,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
   setInterval(periksaDiam, 30000);
 
   // Aksi kirim yang hasilnya dibunyikan: berhasil = nada umum, ditolak = nada gagal.
-  const BERSUARA = ['ajukanCuti', 'ajukanTukar', 'ajukanData', 'putusCuti', 'putusTukar', 'adminCuti', 'adminTukar', 'adminData', 'buatPengumuman'];
+  const BERSUARA = ['penilaianKirim', 'ajukanCuti', 'ajukanTukar', 'ajukanData', 'putusCuti', 'putusTukar', 'adminCuti', 'adminTukar', 'adminData', 'buatPengumuman'];
   function panggil(isi) {
     return new Promise(jawab => {
       google.script.run.withSuccessHandler(jawab).withFailureHandler(() => jawab({ ok: false, pesan: 'Tidak bisa menghubungi server. Periksa internet, lalu coba lagi.' })).webApi({ token, ...isi });
@@ -662,6 +667,35 @@ window.google = { script: { run: (function jalan(ok, gagal) {
     });
   }
 
+  /* ---------- Penilaian wawancara (atasan) ---------- */
+  const ARTI_NILAI = '1 sangat kurang · 2 kurang · 3 cukup · 4 baik · 5 sangat baik';
+  async function layarNilai(pesan = '') {
+    kerangka('<p class="redup">Memuat penilaian…</p>');
+    const j = await panggil({ aksi: 'penilaianDaftar' }).catch(() => ({ ok: false, pesan: 'Terjadi kesalahan. Coba lagi.' }));
+    if (!token) return;
+    const baris = (k, v) => `<h3>${k}</h3><p style="white-space:pre-line">${e(v || '-')}</p>`;
+    const lembar = (x, n) => `<details class="kartu"${j.daftar.length === 1 ? ' open' : ''}><summary><b>${e(x.nama)}</b> · ${e(x.posisi)}${x.skor ? ` · <span class="cap ok">Nilai ${e(x.skor)}</span>` : ''}</summary>
+      ${x.jadwal ? `<p class="redup">Wawancara ${tgl(x.jadwal.slice(0, 10))}, pukul ${e(x.jadwal.slice(11).replace(':', '.'))}</p>` : ''}
+      ${baris('Pendidikan', x.pendidikan)}${baris('Pengalaman', x.pengalaman)}${baris('STR/SIP', x.strSip)}${baris('Pelatihan', x.pelatihan)}
+      <form data-id="${e(x.id)}"><p class="redup">${ARTI_NILAI}</p>
+        ${j.aspek.map(([nama, bobot], i) => `<fieldset class="aspek"><legend>${e(nama)} <small>(bobot ${bobot})</small></legend>
+          <div class="skala">${[1, 2, 3, 4, 5].map(v => `<label><input type="radio" name="n${i}" value="${v}"${x.nilai[i] === v ? ' checked' : ''}><span>${v}</span></label>`).join('')}</div>
+          <label>Catatan<textarea name="c${i}" rows="2" maxlength="300">${e(x.catatanAspek[i] || '')}</textarea></label></fieldset>`).join('')}
+        <label>Catatan umum<textarea name="catatan" rows="3" maxlength="1000">${e(x.catatan || '')}</textarea></label>
+        <p class="galat" role="alert"></p><button type="submit" class="penuh">${x.skor ? 'Simpan perubahan nilai' : 'Kirim Penilaian'}</button></form></details>`;
+    kerangka(`<button type="button" class="tautan" id="dari-nilai">← Persetujuan</button><h2>Penilaian wawancara</h2>${pesan ? `<p class="cap ok">${e(pesan)}</p>` : ''}
+      ${!j.ok ? `<p class="salahnya">${e(j.pesan)}</p>` : j.daftar.length ? j.daftar.map(lembar).join('') : '<p class="redup">Belum ada calon karyawan yang perlu Anda nilai.</p>'}`);
+    $('#dari-nilai').onclick = () => pindah('setuju');
+    app.querySelectorAll('form[data-id]').forEach(form => saatKirim(form, async f => {
+      const nilai = j.aspek.map((a, i) => Number(f.get('n' + i))), kosong = nilai.findIndex(v => !v);
+      if (kosong >= 0) return `Beri nilai untuk "${j.aspek[kosong][0]}".`;
+      const hasil = await panggil({ aksi: 'penilaianKirim', id: form.dataset.id, nilai, catatanAspek: j.aspek.map((a, i) => f.get('c' + i)), catatan: f.get('catatan') });
+      if (!hasil.ok) return hasil.pesan;
+      await layarNilai('Penilaian tersimpan. Terima kasih.');
+      window.scrollTo(0, 0);
+    }));
+  }
+
   /* ---------- Persetujuan atasan ---------- */
   let rincianId = '', setujuSelesai = false;
   const semuaTunggu = j => [...(j.tunggu || []), ...((j.tukar || {}).tunggu || [])];
@@ -674,7 +708,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
     catat('setujuDilihat', tunggu.map(x => x.id));
     adaBaru = [];
     const x = daftar.find(d => d.id === rincianId);
-    kerangka(`<div class="setuju penuhi kolom${x ? ' buka-rincian' : ''}"><div class="dua penuhi"><div class="daftar-orang panel">
+    kerangka(`<div class="setuju penuhi kolom${x ? ' buka-rincian' : ''}"><button type="button" class="pinggir" id="ke-nilai">Penilaian wawancara calon karyawan →</button><div class="dua penuhi"><div class="daftar-orang panel">
       ${pilihan([['tunggu', `Menunggu ${tunggu.length}`], ['selesai', 'Selesai']], setujuSelesai ? 'selesai' : 'tunggu')}
       ${daftar.map(d => `<button type="button" class="orang${!setujuSelesai && baru.includes(d.id) ? ' baru' : ''}" data-orang="${e(d.id)}"${d.id === rincianId ? ' aria-current="true"' : ''}><span class="bulat">${e(inisial(d.nama))}</span>
         <span class="lebar"><b>${e(d.nama)}</b> ${!setujuSelesai && baru.includes(d.id) ? '<span class="tag">Baru</span>' : ''}<br>${apaPengajuan(d)}<br><small>${kapanPengajuan(d)}</small></span>
@@ -683,6 +717,7 @@ window.google = { script: { run: (function jalan(ok, gagal) {
     app.querySelectorAll('[data-pilih]').forEach(b => { b.onclick = () => { setujuSelesai = b.dataset.pilih === 'selesai'; rincianId = ''; layarSetuju(j, baru); }; });
     app.querySelectorAll('[data-orang]').forEach(b => { b.onclick = () => { rincianId = b.dataset.orang; layarSetuju(j, baru); window.scrollTo(0, 0); }; });
     if ($('#kembali')) $('#kembali').onclick = () => { rincianId = ''; layarSetuju(j, baru); };
+    $('#ke-nilai').onclick = () => layarNilai();
     if (x && !setujuSelesai) { if (x.namaRekan !== undefined || x.jenis === 'luar') pasangTukar(x); else pasangCuti(x, j.rekan || []); }
   }
   const barisData = (k, v) => `<div class="deret"><span class="redup">${k}</span><span>${v}</span></div>`;
